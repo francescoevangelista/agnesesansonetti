@@ -33,10 +33,10 @@ body[data-page=cv]{display:grid;grid-template-rows:75px minmax(0,1fr) var(--dock
 .cover-fly{position:fixed;z-index:50;object-fit:cover;pointer-events:none}
 body.archive-leaving .archive-index{transition:opacity .35s var(--ease);opacity:0}
 /* Project: the sequence scrolls inside the board area; one step per item, snapping gently. */
-.pseq{position:absolute;inset:20px 0 114px;overflow-y:auto;overflow-x:hidden;overscroll-behavior:contain;scrollbar-width:none;scroll-snap-type:y proximity}
+.pseq{position:absolute;inset:20px 0 114px;overflow-y:auto;overflow-x:hidden;overscroll-behavior:contain;scrollbar-width:none;scroll-snap-type:y proximity;overflow-anchor:none;container-type:size}
 .pseq::-webkit-scrollbar{display:none}
 .details-open .pseq{right:var(--details-width)}
-.pseq-stage{position:sticky;top:0;height:100%;overflow:hidden;perspective:1100px;perspective-origin:50% 50%;pointer-events:none}
+.pseq-stage{position:sticky;top:0;height:100%;margin-bottom:-100cqh;overflow:hidden;perspective:1100px;perspective-origin:50% 50%;pointer-events:none}
 .pseq-step{height:62%;scroll-snap-align:start}
 .pseq-step:last-child{height:100%}
 .pseq-world{position:absolute;left:50%;top:50%;width:0;height:0;transform-style:preserve-3d}
@@ -61,7 +61,7 @@ body.archive-leaving .archive-index{transition:opacity .35s var(--ease);opacity:
 .pseq-focus[hidden]{display:none}
 .pseq-focus img,.pseq-focus video{display:block;width:auto;height:auto;max-width:88vw;max-height:80vh;max-height:80svh;object-fit:contain}.pseq-focus video{width:88vw;height:80vh;height:80svh}
 .pseq-focus-caption{position:absolute;left:50%;bottom:4vh;transform:translateX(-50%);font-size:12px;white-space:nowrap}
-@media(max-width:700px){.archive-index{gap:6px}.index-link{grid-template-columns:1fr;gap:2px;font-size:clamp(26px,8.4vw,38px)}.index-meta{font-size:11px}.pseq{inset:12px 0 133px}.details-open .pseq{right:0;bottom:calc(34svh + 145px)}.details-open .project-details{height:34svh}.pseq-index{display:none}.pseq-hud{top:14px;font-size:11px}.pseq-hint{bottom:142px;font-size:10px}.details-open .pseq-hint{left:50%}}
+@media(max-width:700px){.archive-index{gap:6px}.index-link{grid-template-columns:1fr;gap:2px;font-size:clamp(26px,8.4vw,38px)}.index-meta{font-size:11px}.pseq{inset:12px 0 133px}.details-open .pseq{right:0;bottom:calc(34svh + 145px)}.details-open .project-details{height:34svh}.pseq-index{display:none}.pseq-hud{top:14px;font-size:11px}.pseq{touch-action:pan-y}.pseq-hint{bottom:142px;font-size:10px}.details-open .pseq-hint{left:50%;bottom:calc(34svh + 152px)}}
 @media(max-height:500px) and (max-width:700px){.details-open .pseq{bottom:calc(30svh + 145px)}.details-open .project-details{height:30svh}}
 @media(prefers-reduced-motion:reduce){.pseq-hint{display:none}}
 /* CV (phone first): identity and three full-width actions on the first screen, projects with thumbnail and one line of data. */

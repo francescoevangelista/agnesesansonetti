@@ -92,6 +92,8 @@ if(sequence){
  // Scrolling moves forward one item at a time (gentle snap); the current item is numbered and captioned; clicking it enlarges it.
  // CSS 3D transforms set through the CSSOM (allowed by the Content-Security-Policy), no library.
  const PERSPECTIVE=1100,SPACING=1150;
+ // On a phone the next item waits to the right of the current one, shallower, so a part of it stays in view.
+ let sp=SPACING,lx=0,ox=0,pending=-1;
  const smooth=(a,b,v)=>{const t=Math.min(1,Math.max(0,(v-a)/(b-a)));return t*t*(3-2*t)};
  const pad=n=>String(n).padStart(2,'0');
  const board=document.querySelector('.project-board'),scroller=sequence,stage=scroller.querySelector('.pseq-stage'),world=stage.querySelector('.pseq-world');
@@ -109,24 +111,28 @@ if(sequence){
  let side=1;
  for(const d of items){if(d.group==='film'){d.side=0;d.jitter=0;continue}d.side=side;side=-side;d.jitter=((d.i*37)%11-5)/5}
  function layout(){
-  const keep=scroller.scrollTop/(stepH||1);
+  const keep=pending>=0?pending:scroller.scrollTop/(stepH||1);
   W=scroller.clientWidth;H=scroller.clientHeight;stepH=steps[0]?.offsetHeight||H*.62;
-  stage.style.marginBottom=`${-H}px`;
   const narrow=W<700;
+  sp=narrow?600:SPACING;lx=narrow?W*.8:0;ox=narrow?-W*.07:0;
   for(const d of items){
    if(d.pair){d.ratio=narrow?d.tall:d.wide;d.el.classList.toggle('is-stacked',narrow);d.videos.forEach(v=>{const r=Number(v.dataset.ratio);v.style.flex=`${narrow?1/r:r} 1 0`})}
    const share=d.group==='film'?.62:d.group==='main'?.68:.48;
-   const {w,h}=fit(d.ratio,W*(narrow?.86:d.pair?.9:d.group==='film'?.7:.5)*zoom,H*(d.pair&&narrow?.72:share)*zoom);
-   d.x=d.side*W*(narrow?.06:d.group==='process'?.24:.17);d.y=d.jitter*H*.05;
+   const {w,h}=fit(d.ratio,W*(narrow?.74:d.pair?.9:d.group==='film'?.7:.5)*zoom,H*(d.pair&&narrow?.72:share)*zoom);
+   d.x=narrow?d.i*lx:d.side*W*(d.group==='process'?.24:.17);d.y=narrow?0:d.jitter*H*.05;
    d.el.style.width=`${w}px`;d.el.style.height=`${h}px`;
-   d.el.style.transform=`translate3d(${d.x}px,${d.y}px,${-d.i*SPACING}px) translate(-50%,-50%)`;
+   d.el.style.transform=`translate3d(${d.x}px,${d.y}px,${-d.i*sp}px) translate(-50%,-50%)`;
   }
   // Keep the same item in front when the area changes size (text panel opening or closing).
-  if(keep>0){scroller.scrollTop=keep*stepH;target=Math.min(n-1,Math.max(0,keep))}
+  scroller.scrollTop=keep*stepH;target=Math.min(n-1,Math.max(0,keep));pending=-1;
  }
  layout();new ResizeObserver(layout).observe(scroller);
- scroller.addEventListener('scroll',()=>{target=Math.min(n-1,Math.max(0,scroller.scrollTop/stepH));hint.classList.add('is-off')},{passive:true});
- const goTo=i=>scroller.scrollTo({top:Math.max(0,Math.min(n-1,i))*stepH,behavior:reduced.matches?'instant':'smooth'});
+ scroller.addEventListener('scroll',()=>{target=Math.min(n-1,Math.max(0,scroller.scrollTop/stepH));if(pending>=0&&Math.abs(scroller.scrollTop-pending*stepH)<2)pending=-1;hint.classList.add('is-off')},{passive:true});
+ // A sideways swipe also moves one item: left for the next, right for the previous. Vertical scrolling is unchanged.
+ let touchX=0,touchY=0;
+ scroller.addEventListener('touchstart',e=>{const t=e.changedTouches[0];touchX=t.clientX;touchY=t.clientY},{passive:true});
+ scroller.addEventListener('touchend',e=>{const t=e.changedTouches[0],dx=t.clientX-touchX,dy=t.clientY-touchY;if(Math.abs(dx)>40&&Math.abs(dx)>Math.abs(dy)*1.4){goTo(Math.round(target)+(dx<0?1:-1));hint.classList.add('is-off')}},{passive:true});
+ const goTo=i=>{pending=Math.max(0,Math.min(n-1,i));scroller.scrollTo({top:pending*stepH,behavior:reduced.matches?'instant':'smooth'});};
  ticks.forEach(tk=>tk.addEventListener('click',()=>goTo(Number(tk.dataset.to))));
  // Arrows work from anywhere on the page, not only when the sequence has focus: up/down (and left/right, Page Up/Down)
  // move one item; with an image enlarged they move to the previous or next image, which stays enlarged.
@@ -193,10 +199,10 @@ if(sequence){
  function frame(){
   pos+=(target-pos)*(reduced.matches?1:.11);
   tiltX+=(tilt-tiltX)*.06;
-  world.style.transform=`rotateY(${tiltX}deg) translateZ(${pos*SPACING}px)`;
+  world.style.transform=`rotateY(${tiltX}deg) translate3d(${ox-pos*lx}px,0,${pos*sp}px)`;
   for(const d of items){
-   const depth=(pos-d.i)*SPACING;
-   const o=depth>PERSPECTIVE*.8?0:smooth(-SPACING*4.2,-SPACING*2.2,depth)*(1-smooth(SPACING*.3,SPACING*.7,depth));
+   const depth=(pos-d.i)*sp;
+   const o=depth>PERSPECTIVE*.8?0:smooth(-sp*4.2,-sp*2.2,depth)*(1-smooth(sp*.3,sp*.7,depth));
    if(Math.abs(o-d.opacity)>.02){d.opacity=o;d.el.style.opacity=o.toFixed(2);d.el.style.pointerEvents=o<.3?'none':'';d.el.classList.toggle('is-hidden',o<=0)}
    if(!d.hi&&d.media.tagName==='IMG'&&Math.abs(pos-d.i)<2.2){d.hi=true;const big=new Image();big.src=d.media.dataset.medium;big.decode().then(()=>{d.media.src=big.src}).catch(()=>{})}
    if(d.videos.length){const near=Math.abs(pos-d.i)<1.4&&!filmPaused&&!document.hidden&&!about?.open&&focusLayer.hidden;for(const v of d.videos){if(near&&v.paused)v.play().catch(()=>{});if(!near&&!v.paused)v.pause()}}
